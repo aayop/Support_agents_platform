@@ -1,0 +1,17 @@
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.6
+email-validator>=2.1
+pydantic-settings>=2.2
+sqlalchemy>=2.0
+alembic>=1.13
+psycopg[binary]>=3.1
+pyjwt>=2.8
+argon2-cffi>=23.1
+python-multipart>=0.0.9
+httpx>=0.27
+qdrant-client>=1.9
+pypdf>=4.0
+python-docx>=1.1
+# A ajouter plus tard (lourds) : langchain, langgraph, langgraph-checkpoint-sqlite,
+# langgraph-checkpoint-postgres, sentence-transformers, rank-bm25, pymupdf, python-docx, ragas
