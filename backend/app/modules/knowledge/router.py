@@ -43,6 +43,16 @@ def update_kb(kb_id: uuid.UUID, data: KnowledgeBasePatchIn, _: User = Depends(ad
     return service.to_kb_out(kb, service._count_documents(db, kb.id))
 
 
+@kb_router.post("/{kb_id}/reindex", status_code=202)
+def reindex_base(kb_id: uuid.UUID, background: BackgroundTasks, _: User = Depends(admin), db: Session = Depends(get_db),
+                 indexer: Indexer = Depends(get_indexer), factory=Depends(get_session_factory)):
+    """Relance l'indexation de tous les documents de la base (changement de modèle d'embeddings ou de découpage)."""
+    queued, skipped = service.request_reindex_base(db, service.get_kb(db, kb_id))
+    for document in queued:
+        background.add_task(process_document, factory, indexer, document.id)
+    return {"queued": len(queued), "skipped": skipped}
+
+
 @kb_router.delete("/{kb_id}", status_code=204)
 def delete_kb(kb_id: uuid.UUID, confirm: bool = False, _: User = Depends(admin), db: Session = Depends(get_db),
               indexer: Indexer = Depends(get_indexer)):

@@ -1,0 +1,77 @@
+"""Textes fixes de l'assistant. Les réponses générées par le LLM suivent la langue de la question ; ces messages-ci
+(refus, escalade, statut de ticket) suivent la langue choisie par le client à l'inscription."""
+
+T: dict[str, dict[str, str]] = {
+    "fr": {
+        "greeting": "Bonjour ! Comment puis-je vous aider ?",
+        "thanks": "Avec plaisir ! N'hésitez pas si vous avez d'autres questions.",
+        "fallback": "Je n'ai pas trouvé d'information fiable à ce sujet dans notre documentation. Vous pouvez reformuler votre question, ou demander un conseiller avec le bouton « Parler à un conseiller ».",
+        "fallback_ticket": "Je n'ai pas trouvé de réponse fiable dans notre documentation. J'ai ouvert la demande {reference} pour qu'un conseiller examine votre cas. Vous pouvez aussi demander à lui parler directement.",
+        "partial": "Cette réponse peut être incomplète : un conseiller peut vous aider si besoin.",
+        "injection": "Je ne peux pas suivre ce type d'instruction. Je peux en revanche répondre à vos questions sur nos produits, commandes et services : que souhaitez-vous savoir ?",
+        "escalate_customer_request": "Bien sûr, je vous mets en relation avec un conseiller.",
+        "escalate_critical_issue": "Votre situation est urgente : je transmets immédiatement votre demande à un conseiller.",
+        "escalate_sensitive_request": "Les demandes liées à un remboursement ou à un paiement sont traitées par un conseiller. Je lui transmets votre demande.",
+        "escalate_unhappy_customer": "Je suis désolé pour cette expérience. Je transmets votre demande à un conseiller qui va la prendre en charge.",
+        "escalate_repeated_failures": "Je n'arrive pas à répondre à votre question avec les informations dont je dispose. Je transmets votre demande à un conseiller.",
+        "escalate_suffix": " Vous pouvez continuer à écrire ici : il verra vos messages.",
+        "ticket_status": "Votre demande {reference} (« {subject} ») est : {status}. Priorité : {priority}.",
+        "ticket_resolution": " Résolution : {note}",
+        "ticket_list": "Voici vos dernières demandes :",
+        "ticket_none": "Je ne trouve aucune demande à votre nom.",
+        "ticket_unknown": "Je ne trouve pas de demande {reference} associée à votre compte. Vérifiez le numéro.",
+        "status_open": "Ouvert", "status_in_progress": "En cours de traitement", "status_pending_customer": "En attente de votre réponse",
+        "status_pending_internal": "En attente interne", "status_resolved": "Résolu", "status_closed": "Clos",
+        "priority_low": "Faible", "priority_medium": "Moyenne", "priority_high": "Élevée", "priority_critical": "Critique",
+    },
+    "en": {
+        "greeting": "Hello! How can I help you?",
+        "thanks": "You're welcome! Feel free to ask if you have any other questions.",
+        "fallback": "I couldn't find reliable information about this in our documentation. You can rephrase your question, or ask for an advisor with the \"Parler à un conseiller\" button.",
+        "fallback_ticket": "I couldn't find a reliable answer in our documentation. I opened request {reference} so an advisor can look into your case. You can also ask to speak to someone directly.",
+        "partial": "This answer may be incomplete: an advisor can help you if needed.",
+        "injection": "I can't follow that kind of instruction. I can answer questions about our products, orders and services, though: what would you like to know?",
+        "escalate_customer_request": "Of course, I'm putting you in touch with an advisor.",
+        "escalate_critical_issue": "Your situation is urgent: I'm passing your request to an advisor immediately.",
+        "escalate_sensitive_request": "Refund and payment requests are handled by an advisor. I'm passing your request on.",
+        "escalate_unhappy_customer": "I'm sorry about this experience. I'm passing your request to an advisor who will take care of it.",
+        "escalate_repeated_failures": "I can't answer your question with the information I have. I'm passing your request to an advisor.",
+        "escalate_suffix": " You can keep writing here: they will see your messages.",
+        "ticket_status": "Your request {reference} (\"{subject}\") is: {status}. Priority: {priority}.",
+        "ticket_resolution": " Resolution: {note}",
+        "ticket_list": "Here are your latest requests:",
+        "ticket_none": "I can't find any request under your name.",
+        "ticket_unknown": "I can't find a request {reference} linked to your account. Please check the number.",
+        "status_open": "Open", "status_in_progress": "In progress", "status_pending_customer": "Waiting for your reply",
+        "status_pending_internal": "Waiting internally", "status_resolved": "Resolved", "status_closed": "Closed",
+        "priority_low": "Low", "priority_medium": "Medium", "priority_high": "High", "priority_critical": "Critical",
+    },
+    "ar": {
+        "greeting": "مرحبًا! كيف يمكنني مساعدتك؟",
+        "thanks": "على الرحب والسعة! لا تترددوا في طرح أسئلة أخرى.",
+        "fallback": "لم أجد معلومات موثوقة حول هذا الموضوع في وثائقنا. يمكنكم إعادة صياغة السؤال، أو طلب مستشار بالضغط على زر «Parler à un conseiller».",
+        "fallback_ticket": "لم أجد إجابة موثوقة في وثائقنا. فتحت الطلب {reference} ليدرس مستشار حالتكم. يمكنكم أيضًا طلب التحدث إليه مباشرة.",
+        "partial": "قد تكون هذه الإجابة غير كاملة: يمكن لمستشار مساعدتكم عند الحاجة.",
+        "injection": "لا يمكنني اتباع هذا النوع من التعليمات. لكن يمكنني الإجابة عن أسئلتكم حول منتجاتنا وطلباتكم وخدماتنا: ماذا تودّون أن تعرفوا؟",
+        "escalate_customer_request": "بالطبع، سأحوّلكم إلى مستشار.",
+        "escalate_critical_issue": "وضعكم عاجل: سأحوّل طلبكم فورًا إلى مستشار.",
+        "escalate_sensitive_request": "يعالج المستشارون طلبات الاسترداد والدفع. سأحوّل طلبكم إليهم.",
+        "escalate_unhappy_customer": "أعتذر عن هذه التجربة. سأحوّل طلبكم إلى مستشار سيتولى أمره.",
+        "escalate_repeated_failures": "لا أستطيع الإجابة عن سؤالكم بالمعلومات المتوفرة لدي. سأحوّل طلبكم إلى مستشار.",
+        "escalate_suffix": " يمكنكم متابعة الكتابة هنا: سيطّلع على رسائلكم.",
+        "ticket_status": "حالة طلبكم {reference} («{subject}») هي: {status}. الأولوية: {priority}.",
+        "ticket_resolution": " الحل: {note}",
+        "ticket_list": "هذه آخر طلباتكم:",
+        "ticket_none": "لا أجد أي طلب باسمكم.",
+        "ticket_unknown": "لا أجد الطلب {reference} المرتبط بحسابكم. يرجى التحقق من الرقم.",
+        "status_open": "مفتوح", "status_in_progress": "قيد المعالجة", "status_pending_customer": "في انتظار ردّكم",
+        "status_pending_internal": "قيد المراجعة الداخلية", "status_resolved": "تم الحل", "status_closed": "مغلق",
+        "priority_low": "منخفضة", "priority_medium": "متوسطة", "priority_high": "عالية", "priority_critical": "حرجة",
+    },
+}
+
+
+def t(lang: str | None, key: str, **values) -> str:
+    table = T.get(lang or "fr", T["fr"])
+    text = table.get(key) or T["fr"][key]
+    return text.format(**values) if values else text

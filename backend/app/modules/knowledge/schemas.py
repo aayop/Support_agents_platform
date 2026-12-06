@@ -8,8 +8,8 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 class ChunkingConfig(BaseModel):
     model_config = ConfigDict(extra="forbid")
     strategy: Literal["recursive", "fixed"] = "recursive"   # le chunking sémantique est une évolution (Could)
-    size: int = Field(default=2400, ge=200, le=8000)         # caractères (≈ 600 tokens)
-    overlap: int = Field(default=360, ge=0, le=4000)
+    size: int = Field(default=1600, ge=200, le=8000)         # caractères (≈ 400 tokens : sous la limite de 512 tokens d'e5)
+    overlap: int = Field(default=240, ge=0, le=4000)
 
     @model_validator(mode="after")
     def overlap_not_too_large(self):

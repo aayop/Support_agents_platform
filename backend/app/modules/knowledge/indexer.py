@@ -1,7 +1,4 @@
-"""Point d'extension : l'indexation vectorielle (embeddings + Qdrant) se branchera ici.
-
-Tant qu'elle n'existe pas, l'indexeur par défaut ne fait rien : les chunks sont stockés en base
-et le document passe à `indexed` (« découpé et prêt à être indexé »)."""
+"""Interface d'indexation vectorielle. L'implémentation réelle (embeddings + Qdrant) est dans app/rag."""
 import uuid
 from dataclasses import dataclass
 from typing import Protocol
@@ -18,7 +15,7 @@ class ChunkData:
 
 class Indexer(Protocol):
     def index(self, *, document_id: uuid.UUID, knowledge_base_id: uuid.UUID, version: int, language: str,
-              category: str | None, chunks: list[ChunkData]) -> None: ...
+              category: str | None, chunks: list[ChunkData], title: str | None = None) -> None: ...
 
     def delete(self, vector_ids: list[uuid.UUID]) -> None: ...
 
@@ -32,4 +29,7 @@ class NoopIndexer:
 
 
 def get_indexer() -> Indexer:
-    return NoopIndexer()
+    """Indexeur vectoriel réel (embeddings + Qdrant), construit une seule fois. Remplaçable dans les tests."""
+    from app.rag.factory import get_vector_indexer
+
+    return get_vector_indexer()

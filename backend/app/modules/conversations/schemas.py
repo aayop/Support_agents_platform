@@ -41,6 +41,7 @@ class MessageOut(BaseModel):
     sources: list[dict] = []
     confidence: str | None = None
     actions: list[dict] = []
+    interaction_id: str | None = None
     created_at: datetime
 
 
@@ -57,6 +58,7 @@ class ConversationOut(BaseModel):
 
 
 class ConversationDetailOut(ConversationOut):
+    dossier: dict | None = None   # dossier d'escalade : réservé aux agents et admins
     messages: list[MessageOut]
     total_messages: int
     page: int

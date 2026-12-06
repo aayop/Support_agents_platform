@@ -5,9 +5,11 @@ from fastapi import FastAPI
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.db.session import Base, SessionLocal, engine
+from app.modules.ai.router import router as ai_router
 from app.modules.auth import models as auth_models  # noqa: F401  (enregistre les tables)
 from app.modules.auth.router import router as auth_router
 from app.modules.auth.service import seed_roles
+from app.modules.ai import models as ai_models  # noqa: F401
 from app.modules.conversations import models as conversation_models  # noqa: F401
 from app.modules.conversations.router import router as conversations_router
 from app.modules.knowledge import models as knowledge_models  # noqa: F401
@@ -37,6 +39,7 @@ app = FastAPI(
 )
 register_error_handlers(app)
 app.include_router(auth_router)
+app.include_router(ai_router)
 app.include_router(conversations_router)
 app.include_router(kb_router)
 app.include_router(documents_router)
@@ -51,4 +54,5 @@ def health() -> dict:
         "env": settings.app_env,
         "database": settings.database_url.split(":")[0],
         "vector_backend": settings.vector_backend,
+        "embedding_provider": settings.embedding_provider,
     }

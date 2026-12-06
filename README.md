@@ -37,6 +37,16 @@ docker compose up --build
 
 Les fichiers Docker n'ont pas encore été exécutés : prévoir de corriger d'éventuelles erreurs au premier lancement.
 
+## Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Application sur http://localhost:5173 (le backend doit tourner sur le port 8000). Détails dans `frontend/README.md`.
+
 ## Structure
 
 - `backend/app/modules` : auth, conversations, tickets, knowledge, analytics

@@ -17,6 +17,7 @@ class AssistantReply:
     sources: list[dict] = field(default_factory=list)   # titre, page, score (citations du RAG)
     confidence: str | None = None                         # high | medium | low
     actions: list[dict] = field(default_factory=list)   # outils exécutés (ex. create_ticket)
+    interaction_id: str | None = None                     # trace de l'agent (retour utilisateur, diagnostic)
 
 
 Responder = Callable[[Session, Conversation, Message], AssistantReply | None]
@@ -27,5 +28,7 @@ def noop_responder(db: Session, conversation: Conversation, message: Message) ->
 
 
 def get_responder() -> Responder:
-    """Dépendance FastAPI, remplaçable par l'agent LangGraph ou par un faux responder dans les tests."""
-    return noop_responder
+    """Dépendance FastAPI : l'agent LangGraph (remplaçable dans les tests)."""
+    from app.agent.factory import get_agent_responder
+
+    return get_agent_responder()

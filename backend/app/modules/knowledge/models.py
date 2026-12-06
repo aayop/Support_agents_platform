@@ -10,7 +10,7 @@ from app.core.security import utcnow
 from app.db.session import Base
 
 _JSON = JSON().with_variant(JSONB(), "postgresql")
-DEFAULT_CHUNKING = {"strategy": "recursive", "size": 2400, "overlap": 360}
+DEFAULT_CHUNKING = {"strategy": "recursive", "size": 1600, "overlap": 240}
 _STATUSES = "'uploaded','processing','indexing','indexed','failed','quarantined'"
 
 

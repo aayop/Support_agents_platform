@@ -54,7 +54,8 @@ def process_document(factory, indexer: Indexer, document_id: uuid.UUID, sleep=ti
             return
         chunking = dict(document.knowledge_base.chunking)
         context = dict(document_id=document.id, knowledge_base_id=document.knowledge_base_id,
-                       version=document.version, language=document.knowledge_base.language, category=document.category)
+                       version=document.version, language=document.knowledge_base.language, category=document.category,
+                       title=document.filename)
         storage_path, kind, cleared = document.storage_path, document.kind, document.quarantine_cleared
         _set_status(db, document_id, "processing")
         old_vector_ids: list[uuid.UUID] = []

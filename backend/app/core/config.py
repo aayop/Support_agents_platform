@@ -29,12 +29,23 @@ class Settings(BaseSettings):
     refresh_token_days: int = 7
 
     # LLM et embeddings
-    llm_provider: Literal["groq", "openai"] = "groq"
+    # groq / openai : API compatibles OpenAI (clé requise). ollama : modèle local (http://localhost:11434/v1, sans clé).
+    # Sans modèle configuré (llm_model vide), l'agent fonctionne en mode extractif : il cite le passage trouvé.
+    llm_provider: Literal["groq", "openai", "ollama"] = "groq"
     llm_model: str = ""
+    llm_base_url: str = ""
+    llm_timeout_seconds: float = 20.0
     groq_api_key: str = ""
     openai_api_key: str = ""
+    # "hashing" : sans téléchargement, lexical (développement, tests). "sentence-transformers" : sémantique (recommandé).
+    embedding_provider: Literal["hashing", "sentence-transformers"] = "hashing"
     embedding_model: str = "intfloat/multilingual-e5-small"
     reranker_enabled: bool = False
+
+    # Recherche : seuils de confiance (cosinus). Vides = valeurs par défaut de l'embeddeur, à calibrer sur vos données.
+    confidence_high: float | None = None
+    confidence_low: float | None = None
+    search_top_k: int = 5
 
 
 @lru_cache

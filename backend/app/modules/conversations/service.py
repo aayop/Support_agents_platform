@@ -29,7 +29,7 @@ def to_message_out(msg: Message) -> MessageOut:
     meta = msg.meta or {}
     return MessageOut(id=msg.id, conversation_id=msg.conversation_id, sender_type=msg.sender_type,
                       content=msg.content, sources=meta.get("sources", []), confidence=meta.get("confidence"),
-                      actions=meta.get("actions", []), created_at=msg.created_at)
+                      actions=meta.get("actions", []), interaction_id=meta.get("interaction_id"), created_at=msg.created_at)
 
 
 # ------------------------------------------------------------------ visibilité
@@ -156,7 +156,8 @@ def send_message(db: Session, user: User, conv: Conversation, content: str,
         if reply is not None:
             ai_message = Message(
                 conversation_id=conv.id, sender_type="ai", content=reply.content, reply_to_id=message.id,
-                meta={"sources": reply.sources, "confidence": reply.confidence, "actions": reply.actions})
+                meta={"sources": reply.sources, "confidence": reply.confidence, "actions": reply.actions,
+                      "interaction_id": reply.interaction_id})
             db.add(ai_message)
             conv.updated_at = utcnow()
             db.commit()
@@ -165,8 +166,27 @@ def send_message(db: Session, user: User, conv: Conversation, content: str,
 
 
 # ------------------------------------------------------------------ escalade et prise de contrôle
-def escalate_conversation(db: Session, conv: Conversation, reason: str) -> Conversation:
-    """Réutilisable par l'outil `escalate_to_human` de l'agent IA."""
+def build_basic_dossier(db: Session, conv: Conversation, reason: str, priority: str = "medium",
+                        summary: str | None = None) -> dict:
+    """Dossier minimal (sans analyse de l'agent) : derniers messages et client."""
+    from app.modules.auth.models import Customer
+
+    customer = db.get(Customer, conv.customer_id)
+    recent = [m for m in recent_messages(db, conv.id, limit=8) if m.sender_type != "system"]
+    return {
+        "reason": reason, "priority_suggested": priority,
+        "summary": summary or "Escalade demandée sur la conversation « " + (conv.title or "sans titre") + " ».",
+        "customer": {"id": str(conv.customer_id), "name": customer.full_name if customer else None,
+                     "language": customer.language if customer else None},
+        "analysis": None, "rag_results": [], "actions": [],
+        "recent_messages": [{"sender": m.sender_type, "content": m.content[:300]} for m in recent],
+        "created_at": utcnow().isoformat(),
+    }
+
+
+def escalate_conversation(db: Session, conv: Conversation, reason: str, *, notice: bool = True,
+                          dossier: dict | None = None) -> Conversation:
+    """Réutilisable par l'outil `escalate_to_human` de l'agent IA (qui fournit son dossier et son propre message)."""
     if conv.status == "escalated":
         raise ApiError(409, "CONVERSATION_ALREADY_ESCALATED", "Cette conversation est déjà escaladée")
     if conv.status in CLOSED_STATUSES:
@@ -177,7 +197,9 @@ def escalate_conversation(db: Session, conv: Conversation, reason: str) -> Conve
     conv.escalated_at = now
     conv.assigned_agent_id = None
     conv.updated_at = now
-    _add_system_message(db, conv, ESCALATION_NOTICE)
+    conv.escalation_dossier = dossier or build_basic_dossier(db, conv, reason)
+    if notice:
+        _add_system_message(db, conv, ESCALATION_NOTICE)
     db.commit()
     db.refresh(conv)
     return conv

@@ -265,3 +265,20 @@ def fail_stale_documents(db: Session, now: datetime | None = None) -> int:
         document.updated_at = now
     db.commit()
     return len(stale)
+
+
+def request_reindex_base(db: Session, kb: KnowledgeBase) -> tuple[list[Document], dict]:
+    """Prépare la réindexation de tous les documents d'une base (après un changement de modèle ou de découpage).
+    Les documents en cours de traitement et ceux en quarantaine sont ignorés."""
+    queued, skipped = [], {"busy": 0, "quarantined": 0}
+    for document in db.scalars(select(Document).where(Document.knowledge_base_id == kb.id)):
+        if document.status in BUSY_STATUSES:
+            skipped["busy"] += 1
+        elif document.status == "quarantined":
+            skipped["quarantined"] += 1
+        else:
+            document.status, document.error_reason, document.error_detail = "processing", None, None
+            document.updated_at = utcnow()
+            queued.append(document)
+    db.commit()
+    return queued, skipped

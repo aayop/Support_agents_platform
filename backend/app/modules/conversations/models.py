@@ -27,6 +27,8 @@ class Conversation(Base):
     title: Mapped[str | None] = mapped_column(String(120), nullable=True)
     escalation_reason: Mapped[str | None] = mapped_column(String(30), nullable=True)
     escalated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Dossier transmis à l'agent humain : résumé, client, résultats RAG, actions réalisées, raison, priorité proposée.
+    escalation_dossier: Mapped[dict | None] = mapped_column(_JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 

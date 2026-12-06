@@ -38,6 +38,7 @@ def get_conversation(conversation_id: uuid.UUID, page: int = Query(1, ge=1), pag
     conv = service.get_conversation(db, user, conversation_id)
     messages, total = service.get_messages(db, conv, page, page_size)
     return ConversationDetailOut(**service.to_conversation_out(conv).model_dump(),
+                                 dossier=conv.escalation_dossier if user.role.name != "customer" else None,
                                  messages=[service.to_message_out(m) for m in messages],
                                  total_messages=total, page=page, page_size=page_size)
 

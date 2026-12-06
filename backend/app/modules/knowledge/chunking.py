@@ -72,7 +72,7 @@ STRATEGIES = {"fixed": fixed_chunks, "recursive": recursive_chunks}
 
 def chunk_segments(segments: list[Segment], config: dict) -> list[Piece]:
     strategy = STRATEGIES[config.get("strategy", "recursive")]
-    size, overlap = int(config.get("size", 2400)), int(config.get("overlap", 360))
+    size, overlap = int(config.get("size", 1600)), int(config.get("overlap", 240))
     pieces: list[Piece] = []
     for segment in segments:  # un chunk ne traverse jamais une page ni une section : métadonnées fiables
         for text in strategy(segment.text, size, overlap):

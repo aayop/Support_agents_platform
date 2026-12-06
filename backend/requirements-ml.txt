@@ -1,0 +1,3 @@
+# Embeddings sémantiques (EMBEDDING_PROVIDER=sentence-transformers). Lourd : installe PyTorch (CPU).
+# Le modèle multilingual-e5-small (~470 Mo) est téléchargé au premier lancement.
+sentence-transformers>=3.0
