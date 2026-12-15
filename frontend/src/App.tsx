@@ -1,7 +1,8 @@
 import { Route, Routes } from "react-router-dom";
 import { GuestOnly, RequireAuth, RequireRole, RoleHome } from "./auth/guards";
 import { AppShell } from "./components/AppShell";
-import { EscalationsPage, MyTicketsPage, TicketQueuePage } from "./pages/placeholders";
+import { MyTicketsPage, TicketQueuePage } from "./pages/placeholders";
+import { EscalationsPage } from "./pages/desk/EscalationsPage";
 import { ChatPage } from "./pages/chat/ChatPage";
 import { KnowledgePage } from "./pages/knowledge/KnowledgePage";
 import { LoginPage } from "./pages/LoginPage";
@@ -25,7 +26,9 @@ export default function App() {
 
           <Route element={<RequireRole roles={["support_agent", "admin"]} />}>
             <Route path="desk/tickets" element={<TicketQueuePage />} />
-            <Route path="desk/escalations" element={<EscalationsPage />} />
+            <Route path="desk/escalations" element={<EscalationsPage />}>
+              <Route path=":conversationId" element={<EscalationsPage />} />
+            </Route>
           </Route>
 
           <Route element={<RequireRole roles={["admin"]} />}>

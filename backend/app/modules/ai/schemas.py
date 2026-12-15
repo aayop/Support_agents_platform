@@ -1,4 +1,5 @@
 import uuid
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -36,3 +37,33 @@ class SearchOut(BaseModel):
     hits: list[SearchHitOut]
     thresholds: Thresholds
     embedder: str
+
+
+class FeedbackIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    rating: Literal[-1, 1]
+    comment: str | None = Field(default=None, max_length=1000)
+
+
+class FeedbackOut(BaseModel):
+    interaction_id: uuid.UUID
+    rating: int
+    comment: str | None
+
+
+class InteractionOut(BaseModel):
+    id: uuid.UUID
+    conversation_id: uuid.UUID
+    intent: str | None
+    category: str | None
+    sentiment: float | None
+    urgency: str | None
+    confidence: str | None
+    outcome: str
+    model: str | None
+    prompt_version: str | None
+    tokens_in: int
+    tokens_out: int
+    latency_ms: int | None
+    steps: list[dict]
+    feedbacks: list[FeedbackOut]

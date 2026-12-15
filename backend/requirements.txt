@@ -13,5 +13,5 @@ httpx>=0.27
 qdrant-client>=1.10
 pypdf>=4.0
 python-docx>=1.1
-# A ajouter plus tard (lourds) : langchain, langgraph, langgraph-checkpoint-sqlite,
-# langgraph-checkpoint-postgres, sentence-transformers, rank-bm25, pymupdf, python-docx, ragas
+langgraph>=1.0
+# A ajouter plus tard : langgraph-checkpoint-postgres (reprise après approbation humaine), rank-bm25, ragas

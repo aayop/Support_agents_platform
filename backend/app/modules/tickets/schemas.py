@@ -88,7 +88,9 @@ class TicketOut(BaseModel):
     priority: str
     category: CategoryOut
     customer_id: uuid.UUID
+    customer_name: str | None = None
     assigned_agent_id: uuid.UUID | None
+    assigned_agent_name: str | None = None
     conversation_id: uuid.UUID | None
     created_by_ai: bool
     resolution_note: str | None

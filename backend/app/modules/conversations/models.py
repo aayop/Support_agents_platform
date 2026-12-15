@@ -8,6 +8,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.security import utcnow
 from app.db.session import Base
+from app.modules.auth.models import Customer
 
 _JSON = JSON().with_variant(JSONB(), "postgresql")
 
@@ -31,6 +32,8 @@ class Conversation(Base):
     escalation_dossier: Mapped[dict | None] = mapped_column(_JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
+
+    customer: Mapped[Customer] = relationship(lazy="joined")
 
 
 class Message(Base):

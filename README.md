@@ -13,6 +13,7 @@ Plateforme de support client : LLM, RAG, agent à outils (LangGraph) et gestion 
 Le basculement se fait uniquement dans le fichier `.env` (voir `.env.example`).
 
 ## Démarrage sans Docker (Windows, PowerShell)
+.\.venv\Scripts\python -m uvicorn app.main:app --reload --port 8000
 
 ```powershell
 copy .env.example .env

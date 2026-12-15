@@ -54,7 +54,7 @@ class SupportAgent(Base):
     department: Mapped[str] = mapped_column(String(50), nullable=False, default="general")
     max_load: Mapped[int] = mapped_column(Integer, nullable=False, default=10)
 
-    user: Mapped[User] = relationship(back_populates="agent")
+    user: Mapped[User] = relationship(back_populates="agent", lazy="joined")
 
 
 class RefreshToken(Base):

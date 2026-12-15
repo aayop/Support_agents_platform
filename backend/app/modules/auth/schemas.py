@@ -36,6 +36,7 @@ class UserOut(BaseModel):
     role: str
     full_name: str | None = None
     language: str | None = None
+    agent_id: uuid.UUID | None = None   # identifiant du profil agent (pour savoir « ce ticket m'est assigné »)
 
 
 class TokenOut(BaseModel):

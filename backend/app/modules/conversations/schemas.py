@@ -48,6 +48,7 @@ class MessageOut(BaseModel):
 class ConversationOut(BaseModel):
     id: uuid.UUID
     customer_id: uuid.UUID
+    customer_name: str | None = None
     status: str
     title: str | None
     assigned_agent_id: uuid.UUID | None

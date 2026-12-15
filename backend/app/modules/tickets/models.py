@@ -7,6 +7,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.security import utcnow
 from app.db.session import Base
+from app.modules.auth.models import Customer, SupportAgent
 
 _STATUSES = "'open','in_progress','pending_customer','pending_internal','resolved','closed'"
 _PRIORITIES = "'low','medium','high','critical'"
@@ -51,6 +52,8 @@ class Ticket(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utcnow)
 
     category: Mapped[TicketCategory] = relationship(lazy="joined")
+    customer: Mapped[Customer] = relationship(lazy="joined")
+    assigned_agent: Mapped[SupportAgent | None] = relationship(lazy="joined")
     comments: Mapped[list["TicketComment"]] = relationship(
         order_by="TicketComment.created_at", cascade="all, delete-orphan", lazy="select")
     history: Mapped[list["TicketHistory"]] = relationship(

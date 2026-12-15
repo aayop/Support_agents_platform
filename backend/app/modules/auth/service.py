@@ -44,6 +44,7 @@ def to_user_out(user: User) -> UserOut:
         role=user.role.name,
         full_name=user.customer.full_name if user.customer else None,
         language=user.customer.language if user.customer else None,
+        agent_id=user.agent.id if user.agent else None,
     )
 
 

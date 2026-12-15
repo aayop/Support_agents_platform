@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+﻿import { vi } from "vitest";
 import type { Role, TokenResponse, User } from "../api/types";
 
 export function json(status: number, body?: unknown): Response {
@@ -19,6 +19,7 @@ export function makeUser(role: Role = "customer", overrides: Partial<User> = {})
     role,
     full_name: role === "customer" ? "Sara Benali" : null,
     language: "fr",
+    agent_id: null,
     ...overrides,
   };
 }
@@ -35,14 +36,14 @@ export function tokens(user: User, suffix = "1"): TokenResponse {
 
 export type Handler = (url: string, init: RequestInit) => Response | Promise<Response>;
 
-/** Remplace fetch par un routeur de test : handlers[`METHOD /chemin`]. Renvoie le mock pour vérifier les appels. */
+/** Remplace fetch par un routeur de test : handlers[`METHOD /chemin`]. Renvoie le mock pour vÃ©rifier les appels. */
 export function mockApi(handlers: Record<string, Handler>) {
   const mock = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = String(input);
     const method = init.method ?? "GET";
     const handler = handlers[`${method} ${url}`] ?? handlers[`${method} ${url.split("?")[0]}`];
     const key = `${method} ${url}`;
-    if (!handler) throw new Error(`Appel non prévu : ${key}`);
+    if (!handler) throw new Error(`Appel non prÃ©vu : ${key}`);
     return handler(url, init);
   });
   vi.stubGlobal("fetch", mock);

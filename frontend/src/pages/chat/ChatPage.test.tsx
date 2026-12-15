@@ -1,4 +1,4 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+﻿import { QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
@@ -18,7 +18,7 @@ const NOW = new Date().toISOString();
 
 function conv(id: string, overrides: Partial<Conversation> = {}): Conversation {
   return {
-    id, customer_id: "c-1", status: "active", title: `Conversation ${id}`, assigned_agent_id: null,
+    id, customer_id: "c-1", customer_name: null, status: "active", title: `Conversation ${id}`, assigned_agent_id: null,
     escalation_reason: null, escalated_at: null, created_at: NOW, updated_at: NOW, ...overrides,
   };
 }
@@ -47,7 +47,7 @@ function renderChat(route = "/chat") {
   );
 }
 
-/** Session déjà ouverte (jeton de rafraîchissement présent) : l'application se restaure comme après un rechargement. */
+/** Session déjÃ  ouverte (jeton de rafraîchissement présent) : l'application se restaure comme après un rechargement. */
 function api(handlers: Record<string, (url: string, init: RequestInit) => Response | Promise<Response>>) {
   session.setTokens("stale", "refresh-0");
   return mockApi({ [REFRESH]: () => json(200, tokens(makeUser("customer"), "2")), ...handlers });
@@ -61,7 +61,6 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
-
 describe("liste des conversations", () => {
   it("affiche les conversations avec leur état", async () => {
     api({ [LIST]: list([conv("c1", { title: "Ma commande" }), conv("c2", { title: "Facture", status: "escalated" })]) });
@@ -71,7 +70,7 @@ describe("liste des conversations", () => {
     expect(screen.getByText(/Choisissez une conversation/)).toBeInTheDocument();
   });
 
-  it("invite à démarrer une conversation quand la liste est vide", async () => {
+  it("invite Ã  démarrer une conversation quand la liste est vide", async () => {
     api({ [LIST]: list([]) });
     renderChat();
     expect(await screen.findByText(/Aucune conversation pour l'instant/)).toBeInTheDocument();
@@ -276,7 +275,7 @@ describe("envoi de messages", () => {
 });
 
 describe("escalade et archivage", () => {
-  it("transmet la conversation à un conseiller", async () => {
+  it("transmet la conversation Ã  un conseiller", async () => {
     const user = userEvent.setup();
     let status: Conversation["status"] = "active";
     const mock = api({
@@ -319,7 +318,7 @@ describe("escalade et archivage", () => {
     expect(callsTo(mock, "GET /api/v1/conversations/c1").length).toBeGreaterThanOrEqual(2);
   });
 
-  it("archive une conversation puis revient à la liste", async () => {
+  it("archive une conversation puis revient Ã  la liste", async () => {
     const user = userEvent.setup();
     let archived = false;
     api({
@@ -350,15 +349,65 @@ describe("escalade et archivage", () => {
 describe("mergeSendResult", () => {
   const base = detail(conv("c1"), [msg(1, "customer", "Bonjour")]) as unknown as ConversationDetail;
 
-  it("ne duplique pas les messages déjà présents lors d'un rejeu", () => {
+  it("ne duplique pas les messages déjÃ  présents lors d'un rejeu", () => {
     const merged = mergeSendResult(base, { user_message: msg(1, "customer", "Bonjour"), ai_message: msg(2, "ai", "Salut"), conversation_status: "active" });
     expect(merged.messages.map((m) => m.id)).toEqual([1, 2]);
     expect(merged.total_messages).toBe(2);
   });
 
-  it("met à jour le statut renvoyé par le serveur", () => {
+  it("met Ã  jour le statut renvoyé par le serveur", () => {
     const merged = mergeSendResult(base, { user_message: msg(1, "customer", "Bonjour"), ai_message: null, conversation_status: "escalated" });
     expect(merged.status).toBe("escalated");
     expect(merged.messages).toHaveLength(1);
+  });
+});
+
+describe("avis sur les réponses", () => {
+  const c = conv("c1");
+  const FEEDBACK = "POST /api/v1/ai/interactions/i-1/feedback";
+  const thread = () => ({
+    [LIST]: list([c]),
+    "GET /api/v1/conversations/c1": () =>
+      json(200, detail(c, [msg(1, "customer", "Délai ?"), msg(2, "ai", "Cinq jours [1].", { interaction_id: "i-1" }), msg(3, "ai", "Sans trace"), msg(4, "system", "Note")])),
+  });
+
+  it("propose un avis uniquement sur les réponses de l'assistant tracées", async () => {
+    api(thread());
+    renderChat("/chat/c1");
+    await screen.findByText("Cinq jours [1].");
+    expect(screen.getAllByRole("group", { name: "Votre avis sur cette réponse" })).toHaveLength(1);
+  });
+
+  it("envoie le pouce choisi puis permet de changer d'avis", async () => {
+    const user = userEvent.setup();
+    const sent: number[] = [];
+    api({ ...thread(), [FEEDBACK]: (_u, init) => {
+      const body = JSON.parse(init.body as string);
+      sent.push(body.rating);
+      return json(200, { interaction_id: "i-1", rating: body.rating, comment: null });
+    } });
+    renderChat("/chat/c1");
+    const up = await screen.findByRole("button", { name: "Réponse utile" });
+    const down = screen.getByRole("button", { name: "Réponse à améliorer" });
+    expect(up).toHaveAttribute("aria-pressed", "false");
+
+    await user.click(up);
+    await waitFor(() => expect(up).toHaveAttribute("aria-pressed", "true"));
+    expect(await screen.findByText("Merci pour votre avis.")).toBeInTheDocument();
+    await user.click(down);
+    await waitFor(() => expect(down).toHaveAttribute("aria-pressed", "true"));
+    expect(up).toHaveAttribute("aria-pressed", "false");
+    await user.click(down); // même avis : aucun nouvel envoi
+    expect(sent).toEqual([1, -1]);
+  });
+
+  it("signale l'échec sans enregistrer l'avis", async () => {
+    const user = userEvent.setup();
+    api({ ...thread(), [FEEDBACK]: () => apiError(404, "INTERACTION_NOT_FOUND", "Réponse introuvable") });
+    renderChat("/chat/c1");
+    const up = await screen.findByRole("button", { name: "Réponse utile" });
+    await user.click(up);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Réponse introuvable");
+    expect(up).toHaveAttribute("aria-pressed", "false");
   });
 });

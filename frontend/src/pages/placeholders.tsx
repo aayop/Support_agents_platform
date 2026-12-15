@@ -33,11 +33,3 @@ export const TicketQueuePage = () => (
     items={["File de tickets avec filtres et priorités", "Changement de statut et attribution", "Commentaires et notes internes"]}
   />
 );
-
-export const EscalationsPage = () => (
-  <Upcoming
-    title="Escalades"
-    intro="Reprenez les conversations que l'assistant a transmises à un conseiller."
-    items={["File des conversations escaladées", "Prise de contrôle et réponse au client", "Retour de la conversation à l'assistant"]}
-  />
-);

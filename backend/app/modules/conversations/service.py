@@ -19,7 +19,8 @@ ESCALATION_NOTICE = ("Votre demande a été transmise à un conseiller. "
 
 def to_conversation_out(conv: Conversation) -> ConversationOut:
     return ConversationOut(
-        id=conv.id, customer_id=conv.customer_id, status=conv.status, title=conv.title,
+        id=conv.id, customer_id=conv.customer_id, customer_name=conv.customer.full_name if conv.customer else None,
+        status=conv.status, title=conv.title,
         assigned_agent_id=conv.assigned_agent_id, escalation_reason=conv.escalation_reason,
         escalated_at=conv.escalated_at, created_at=conv.created_at, updated_at=conv.updated_at,
     )
