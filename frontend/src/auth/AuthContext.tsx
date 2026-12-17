@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { authApi } from "../api/auth";
 import { onSessionEvent, refreshSession, session } from "../api/client";
@@ -16,6 +17,7 @@ interface AuthValue {
 const AuthContext = createContext<AuthValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const queryClient = useQueryClient();
   const [state, setState] = useState<{ status: Status; user: User | null }>(() => ({
     status: session.hasRefreshToken() ? "loading" : "anonymous",
     user: null,
@@ -26,7 +28,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onSessionEvent((event, payload) => {
       if (!active) return;
       if (event === "refreshed" && payload) setState({ status: "authenticated", user: payload.user });
-      if (event === "expired") setState({ status: "anonymous", user: null });
+      if (event === "expired") {
+        queryClient.clear();
+        setState({ status: "anonymous", user: null });
+      }
     });
     // Rechargement de page : le jeton d'accès (en mémoire) est perdu, on le retrouve grâce au jeton de rafraîchissement.
     if (session.hasRefreshToken()) {
@@ -38,14 +43,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       unsubscribe();
     };
-  }, []);
+  }, [queryClient]);
 
   const login = useCallback(async (email: string, password: string) => {
     const data = await authApi.login(email, password);
     session.setTokens(data.access_token, data.refresh_token);
+    // Aucune donnée d'un utilisateur précédent ne doit rester en mémoire.
+    queryClient.clear();
     setState({ status: "authenticated", user: data.user });
     return data.user;
-  }, []);
+  }, [queryClient]);
 
   const register = useCallback(
     async (payload: RegisterPayload) => {
@@ -65,8 +72,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     }
     session.clear();
+    queryClient.clear();
     setState({ status: "anonymous", user: null });
-  }, []);
+  }, [queryClient]);
 
   const value = useMemo<AuthValue>(
     () => ({ status: state.status, user: state.user, login, register, logout }),

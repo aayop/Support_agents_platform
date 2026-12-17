@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { roleHome } from "../auth/roles";
+import { canAccessPath, roleHome } from "../auth/roles";
 import { Button } from "../components/Button";
 import { ErrorNotice } from "../components/Notice";
 import { TextField } from "../components/TextField";
@@ -34,7 +34,10 @@ export function LoginPage() {
     setPending(true);
     try {
       const user = await login(email.trim(), password);
-      navigate(from && from !== "/login" ? from : roleHome(user.role), { replace: true });
+      // On ne ramène à la page d'avant que si le compte qui se connecte y a droit :
+      // après une déconnexion, un autre rôle ne doit pas tomber sur « accès refusé ».
+      const target = from && from !== "/login" && canAccessPath(user.role, from) ? from : roleHome(user.role);
+      navigate(target, { replace: true });
     } catch (error) {
       setFormError(describeError(error).message);
       setPending(false);

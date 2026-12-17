@@ -1,5 +1,6 @@
 import uuid
 from datetime import datetime
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
@@ -51,6 +52,8 @@ def list_tickets(
     priority: Priority | None = None,
     category_id: int | None = None,
     agent_id: uuid.UUID | None = None,
+    unassigned: bool = False,
+    sort: Literal["newest", "oldest", "due"] = "newest",
     q: str | None = Query(default=None, max_length=100),
     date_from: datetime | None = Query(default=None, alias="from"),
     date_to: datetime | None = Query(default=None, alias="to"),
@@ -60,9 +63,9 @@ def list_tickets(
     db: Session = Depends(get_db),
 ):
     items, total = service.list_tickets(db, user, status=status, priority=priority, category_id=category_id,
-                                        agent_id=agent_id, q=q, date_from=date_from, date_to=date_to,
+                                        agent_id=agent_id, unassigned=unassigned, sort=sort, q=q, date_from=date_from, date_to=date_to,
                                         page=page, page_size=page_size)
-    return TicketListOut(items=[service.to_ticket_out(t) for t in items], total=total, page=page, page_size=page_size)
+    return TicketListOut(items=[service.to_ticket_out(t, user) for t in items], total=total, page=page, page_size=page_size)
 
 
 @router.get("/{ticket_id}", response_model=TicketDetailOut)

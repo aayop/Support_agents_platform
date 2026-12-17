@@ -34,6 +34,17 @@ const MESSAGES: Record<string, string> = {
   UNSUPPORTED_FILE_TYPE: "Format non supporté : utilisez PDF, DOCX ou TXT.",
   EMPTY_FILE: "Le fichier est vide.",
   FORBIDDEN: "Vous n'avez pas les droits pour cette action.",
+  TICKET_NOT_FOUND: "Ce ticket n'existe pas ou n'est plus accessible.",
+  TICKET_INVALID_TRANSITION: "Ce changement de statut n'est pas possible depuis l'état actuel. Le ticket a peut-être changé : actualisez la page.",
+  TICKET_NEEDS_AGENT: "Assignez d'abord un agent avant de passer le ticket en cours.",
+  REOPEN_WINDOW_EXPIRED: "Ce ticket est clos depuis plus de 7 jours : il ne peut plus être rouvert.",
+  RESOLUTION_NOTE_REQUIRED: "Une note de résolution est obligatoire pour marquer le ticket comme résolu.",
+  TICKET_CLOSED: "Ce ticket est clos : rouvrez-le pour poursuivre.",
+  TICKET_NOT_REOPENABLE: "Seuls les tickets résolus ou clos peuvent être rouverts.",
+  AGENT_OVERLOADED: "Cet agent a atteint sa charge maximale. Choisissez un autre agent.",
+  AGENT_NOT_FOUND: "Cet agent n'existe plus ou est désactivé.",
+  AGENT_REQUIRED: "Choisissez l'agent à qui assigner le ticket.",
+  CATEGORY_NOT_FOUND: "Cette catégorie n'existe plus. Actualisez la page.",
 };
 
 /** Traduit une erreur de l'API en message lisible : ce qui s'est passé et quoi faire. */

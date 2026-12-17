@@ -1,20 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Conversation } from "../../api/conversations";
+import { reasonLabel } from "../../lib/escalation";
 import { formatRelative } from "../../lib/format";
-
-const REASON_LABELS: Record<string, string> = {
-  customer_request: "Demande du client",
-  low_confidence: "Confiance faible",
-  complex_request: "Demande complexe",
-  unhappy_customer: "Client mécontent",
-  critical_issue: "Problème critique",
-  sensitive_request: "Demande sensible",
-  repeated_failures: "Échecs répétés",
-};
-
-function reasonLabel(reason: string | null): string {
-  return reason ? REASON_LABELS[reason] ?? reason : "Non précisée";
-}
 
 function statusLabel(
   c: Conversation,
@@ -49,14 +36,12 @@ interface Props {
   conversations: Conversation[];
   activeId?: string;
   agentId: string | null;
-  onSelect: (id: string) => void;
 }
 
 export function EscalationList({
   conversations,
   activeId,
   agentId,
-  onSelect,
 }: Props) {
   const sorted = sortConversations(conversations, agentId);
   const waitingCount = conversations.filter((c) => c.assigned_agent_id === null)
@@ -81,7 +66,6 @@ export function EscalationList({
               <Link
                 to={`/desk/escalations/${c.id}`}
                 aria-current={active ? "page" : undefined}
-                onClick={() => void onSelect(c.id)}
                 className={`block rounded-control border-l-4 py-2.5 pl-3 pr-3 motion-safe:transition-colors ${
                   active
                     ? "border-brand-600 bg-white"

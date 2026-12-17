@@ -1,7 +1,11 @@
 import { Route, Routes } from "react-router-dom";
 import { GuestOnly, RequireAuth, RequireRole, RoleHome } from "./auth/guards";
 import { AppShell } from "./components/AppShell";
-import { MyTicketsPage, TicketQueuePage } from "./pages/placeholders";
+import { MyTicketDetailPage } from "./pages/tickets/MyTicketDetailPage";
+import { MyTicketsPage } from "./pages/tickets/MyTicketsPage";
+import { NewTicketPage } from "./pages/tickets/NewTicketPage";
+import { TicketDetailPage } from "./pages/desk/TicketDetailPage";
+import { TicketQueuePage } from "./pages/desk/TicketQueuePage";
 import { EscalationsPage } from "./pages/desk/EscalationsPage";
 import { ChatPage } from "./pages/chat/ChatPage";
 import { KnowledgePage } from "./pages/knowledge/KnowledgePage";
@@ -22,10 +26,13 @@ export default function App() {
           <Route element={<RequireRole roles={["customer"]} />}>
             <Route path="chat/:conversationId?" element={<ChatPage />} />
             <Route path="tickets" element={<MyTicketsPage />} />
+            <Route path="tickets/new" element={<NewTicketPage />} />
+            <Route path="tickets/:ticketId" element={<MyTicketDetailPage />} />
           </Route>
 
           <Route element={<RequireRole roles={["support_agent", "admin"]} />}>
             <Route path="desk/tickets" element={<TicketQueuePage />} />
+            <Route path="desk/tickets/:ticketId" element={<TicketDetailPage />} />
             <Route path="desk/escalations" element={<EscalationsPage />}>
               <Route path=":conversationId" element={<EscalationsPage />} />
             </Route>

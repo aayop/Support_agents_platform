@@ -37,6 +37,20 @@ def test_tickets_carry_customer_and_agent_names(client, world):
         assert item["customer_name"] == "Alice Martin" and item["assigned_agent_name"] == "agent1@example.com"
 
 
+def test_customers_never_see_the_agent_email_on_their_tickets(client, world):
+    _, h = world
+    ticket = client.post("/api/v1/tickets", headers=h["alice"], json={"subject": "Colis perdu", "description": "x", "category_id": 4}).json()
+    client.post(f"/api/v1/tickets/{ticket['id']}/assign", headers=h["agent1"], json={})
+    detail = client.get(f"/api/v1/tickets/{ticket['id']}", headers=h["alice"]).json()
+    listing = client.get("/api/v1/tickets", headers=h["alice"]).json()["items"][0]
+    for view in (detail, listing):
+        assert view["assigned_agent_id"] is not None  # le client sait qu'un agent s'en occupe
+        assert view["assigned_agent_name"] is None
+    assert "agent1@example.com" not in client.get(f"/api/v1/tickets/{ticket['id']}", headers=h["alice"]).text
+    # le personnel, lui, voit toujours l'agent
+    assert client.get(f"/api/v1/tickets/{ticket['id']}", headers=h["admin"]).json()["assigned_agent_name"] == "agent1@example.com"
+
+
 def test_conversations_carry_the_customer_name(client, world):
     _, h = world
     cid = client.post("/api/v1/conversations", headers=h["alice"], json={}).json()["id"]

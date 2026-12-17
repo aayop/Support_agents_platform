@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -98,15 +98,17 @@ def _sla_state(ticket: Ticket, now: datetime) -> str:
     return "at_risk" if total > 0 and elapsed / total >= rules.AT_RISK_RATIO else "ok"
 
 
-def to_ticket_out(ticket: Ticket, now: datetime | None = None) -> TicketOut:
+def to_ticket_out(ticket: Ticket, viewer: User, now: datetime | None = None) -> TicketOut:
+    """Vue d'un ticket. L'identité de l'agent (son email) n'est jamais montrée à un client."""
     now = now or utcnow()
+    agent_name = ticket.assigned_agent.user.email if ticket.assigned_agent and _is_staff(viewer) else None
     return TicketOut(
         id=ticket.id, reference=ticket.reference, subject=ticket.subject, description=ticket.description,
         status=ticket.status, priority=ticket.priority,
         category=CategoryOut(id=ticket.category.id, name=ticket.category.name, department=ticket.category.department),
         customer_id=ticket.customer_id, customer_name=ticket.customer.full_name if ticket.customer else None,
         assigned_agent_id=ticket.assigned_agent_id,
-        assigned_agent_name=ticket.assigned_agent.user.email if ticket.assigned_agent else None,
+        assigned_agent_name=agent_name,
         conversation_id=ticket.conversation_id, created_by_ai=ticket.created_by_ai,
         resolution_note=ticket.resolution_note,
         sla=SlaOut(first_response_due_at=ticket.first_response_due_at,
@@ -121,7 +123,7 @@ def to_ticket_detail(ticket: Ticket, user: User) -> TicketDetailOut:
     staff = _is_staff(user)
     comments = [c for c in ticket.comments if staff or not c.is_internal]  # BR : notes internes jamais visibles du client
     return TicketDetailOut(
-        **to_ticket_out(ticket).model_dump(),
+        **to_ticket_out(ticket, user).model_dump(),
         comments=[CommentOut(id=c.id, author_id=c.author_id, author_role=c.author_role,
                              is_internal=c.is_internal, content=c.content, created_at=c.created_at)
                   for c in comments],
@@ -209,8 +211,17 @@ def create_ticket(db: Session, user: User | None, data: TicketCreateIn, *, creat
 
 
 # ------------------------------------------------------------------ liste
+def _ordering(sort: str):
+    if sort == "oldest":
+        return (Ticket.created_at.asc(), Ticket.reference.asc())
+    if sort == "due":  # les tickets actifs d'abord, par échéance de résolution la plus proche
+        finished = case((Ticket.status.in_(["resolved", "closed"]), 1), else_=0)
+        return (finished.asc(), Ticket.resolution_due_at.asc(), Ticket.created_at.asc())
+    return (Ticket.created_at.desc(), Ticket.reference.desc())
+
+
 def list_tickets(db: Session, user: User, *, status=None, priority=None, category_id=None, agent_id=None,
-                 q=None, date_from=None, date_to=None, page=1, page_size=20):
+                 unassigned=False, sort="newest", q=None, date_from=None, date_to=None, page=1, page_size=20):
     conditions = []
     clause = _visibility_clause(user)
     if clause is not None:
@@ -223,6 +234,8 @@ def list_tickets(db: Session, user: User, *, status=None, priority=None, categor
         conditions.append(Ticket.category_id == category_id)
     if agent_id:
         conditions.append(Ticket.assigned_agent_id == agent_id)
+    if unassigned:
+        conditions.append(Ticket.assigned_agent_id.is_(None))
     if q:
         like = f"%{q.strip()}%"
         conditions.append(or_(Ticket.subject.ilike(like), Ticket.description.ilike(like), Ticket.reference.ilike(like)))
@@ -232,7 +245,7 @@ def list_tickets(db: Session, user: User, *, status=None, priority=None, categor
         conditions.append(Ticket.created_at <= date_to)
 
     total = db.scalar(select(func.count()).select_from(Ticket).where(*conditions)) or 0
-    items = list(db.scalars(select(Ticket).where(*conditions).order_by(Ticket.created_at.desc(), Ticket.reference.desc())
+    items = list(db.scalars(select(Ticket).where(*conditions).order_by(*_ordering(sort))
                             .limit(page_size).offset((page - 1) * page_size)))
     return items, total
 

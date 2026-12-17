@@ -25,11 +25,3 @@ export const MyTicketsPage = () => (
     items={["Liste filtrable de vos tickets", "Détail avec échanges et statut", "Création d'une demande"]}
   />
 );
-
-export const TicketQueuePage = () => (
-  <Upcoming
-    title="Demandes"
-    intro="Traitez les demandes qui vous sont assignées ou qui attendent un agent."
-    items={["File de tickets avec filtres et priorités", "Changement de statut et attribution", "Commentaires et notes internes"]}
-  />
-);

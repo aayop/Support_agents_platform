@@ -1,4 +1,4 @@
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../auth/AuthContext";
 import { staffConversationsApi } from "../../api/conversations";
@@ -14,7 +14,6 @@ import { EscalationThread } from "../../components/desk/EscalationThread";
  */
 export function EscalationsPage() {
   const { conversationId } = useParams<{ conversationId?: string }>();
-  const { pathname } = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
   const queryClient = useQueryClient();
@@ -47,13 +46,6 @@ export function EscalationsPage() {
               conversations={list.data.items}
               activeId={conversationId ?? undefined}
               agentId={agentId}
-              onSelect={(id) => {
-                if (conversationId) {
-                  navigate(`/desk/escalations/${id}`);
-                } else {
-                  navigate(`/desk/escalations/${id}`);
-                }
-              }}
             />
           </>
         )}
@@ -88,9 +80,6 @@ export function EscalationsPage() {
           </p>
         )}
       </div>
-
-      {/* Mobile : gestion du basculement liste <-> fil */}
-      {conversationId && !pathname.includes("/desk/escalations/") ? null : null}
     </div>
   );
 }

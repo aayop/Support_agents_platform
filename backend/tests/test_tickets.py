@@ -312,6 +312,48 @@ def test_filters_search_and_pagination(client, world):
     assert client.get("/api/v1/tickets", headers=h["admin"], params={"page_size": 500}).status_code == 422
 
 
+def test_unassigned_filter_and_visibility_for_agents(client, world):
+    users, h = world
+    a = new_ticket(client, h["alice"], subject="Sans agent").json()["id"]
+    b = new_ticket(client, h["alice"], subject="Pris par agent1").json()["id"]
+    c = new_ticket(client, h["alice"], subject="Pris par agent2").json()["id"]
+    to_in_progress(client, h["agent1"], b)
+    to_in_progress(client, h["agent2"], c)
+
+    def subjects(who, **params):
+        r = client.get("/api/v1/tickets", headers=h[who], params=params)
+        assert r.status_code == 200
+        return {t["subject"] for t in r.json()["items"]}
+
+    assert subjects("admin", unassigned=True) == {"Sans agent"}
+    assert subjects("agent1", unassigned=True) == {"Sans agent"}
+    # un agent ne voit jamais les tickets d'un collègue, même sans filtre
+    assert subjects("agent1") == {"Sans agent", "Pris par agent1"}
+    assert subjects("admin") == {"Sans agent", "Pris par agent1", "Pris par agent2"}
+    assert a and users["agent1"].agent.id
+
+
+def test_sort_by_due_date_puts_finished_tickets_last(client, world):
+    _, h = world
+    late = new_ticket(client, h["alice"], subject="Basse priorité").json()["id"]
+    soon = new_ticket(client, h["alice"], subject="Critique").json()["id"]
+    done = new_ticket(client, h["alice"], subject="Déjà résolu").json()["id"]
+    client.patch(f"/api/v1/tickets/{soon}", headers=h["admin"], json={"priority": "critical"})
+    client.patch(f"/api/v1/tickets/{late}", headers=h["admin"], json={"priority": "low"})
+    client.patch(f"/api/v1/tickets/{done}", headers=h["admin"], json={"priority": "critical"})
+    to_in_progress(client, h["agent1"], done)
+    client.post(f"/api/v1/tickets/{done}/resolve", headers=h["agent1"], json={"resolution_note": "Réglé"})
+
+    def order(sort):
+        r = client.get("/api/v1/tickets", headers=h["admin"], params={"sort": sort})
+        return [t["subject"] for t in r.json()["items"]]
+
+    assert order("due") == ["Critique", "Basse priorité", "Déjà résolu"]
+    assert order("oldest") == ["Basse priorité", "Critique", "Déjà résolu"]
+    assert order("newest") == ["Déjà résolu", "Critique", "Basse priorité"]
+    assert client.get("/api/v1/tickets", headers=h["admin"], params={"sort": "hasard"}).status_code == 422
+
+
 # ---------- clôtures automatiques ----------
 def test_automatic_closing(client, world, db_session):
     _, h = world

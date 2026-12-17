@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ApiError } from "../../api/client";
 import {
@@ -10,6 +9,7 @@ import {
   type Message,
 } from "../../api/conversations";
 import { describeError } from "../../lib/errors";
+import { reasonLabel } from "../../lib/escalation";
 import { Button } from "../../components/Button";
 import { ErrorNotice } from "../../components/Notice";
 import { StaffComposer } from "./StaffComposer";
@@ -44,12 +44,15 @@ export function EscalationThread({
   onError,
 }: Props) {
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const detailKey = ["conversation", conversationId] as const;
+  // Une fois la conversation rendue à l'assistant, l'agent n'y a plus accès (404) :
+  // on cesse de la recharger et on affiche la confirmation avant toute erreur.
+  const [releaseConfirmed, setReleaseConfirmed] = useState(false);
 
   const { data, error, isPending } = useQuery({
     queryKey: detailKey,
     queryFn: () => conversationsApi.get(conversationId),
+    enabled: !releaseConfirmed,
     refetchInterval: (query) =>
       query.state.data?.status === "escalated" ? ESCALATED_POLL_MS : false,
   });
@@ -58,7 +61,14 @@ export function EscalationThread({
   const [actionError, setActionError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const logRef = useRef<HTMLDivElement>(null);
-  const [releaseConfirmed, setReleaseConfirmed] = useState(false);
+  const onReleasedRef = useRef(onReleased);
+  onReleasedRef.current = onReleased;
+
+  useEffect(() => {
+    if (!releaseConfirmed) return;
+    const timer = setTimeout(() => onReleasedRef.current(), 1500);
+    return () => clearTimeout(timer);
+  }, [releaseConfirmed]);
 
   const messageCount = (data?.messages.length ?? 0) + pending.length;
   useEffect(() => {
@@ -66,34 +76,32 @@ export function EscalationThread({
     if (el) el.scrollTop = el.scrollHeight;
   }, [messageCount]);
 
+  if (releaseConfirmed) {
+    return (
+      <div className="flex h-full flex-col items-center justify-center text-ink-80" role="status">
+        <p className="font-bold">Conversation rendue à l'assistant.</p>
+        <button
+          type="button"
+          onClick={() => onReleasedRef.current()}
+          className="mt-4 font-bold text-brand-700 underline underline-offset-4"
+        >
+          Retour à la liste
+        </button>
+      </div>
+    );
+  }
+
   if (isPending) {
     return <p role="status" className="text-ink-60">Chargement de la conversation…</p>;
   }
 
   if (error || !data) {
-    if (error instanceof ApiError && error.code === "CONVERSATION_NOT_FOUND") {
-      return (
-        <div role="alert" className="border-l-4 border-status-critical pl-4">
-          <p className="font-bold">{describeError(error).message}</p>
-          <button
-            type="button"
-            onClick={() => {
-              navigate("/desk/escalations");
-              onError();
-            }}
-            className="mt-2 font-bold text-brand-700 underline underline-offset-4"
-          >
-            Retour à la liste des escalades
-          </button>
-        </div>
-      );
-    }
     return (
       <div role="alert" className="border-l-4 border-status-critical pl-4">
         <p className="font-bold">{describeError(error).message}</p>
         <button
           type="button"
-          onClick={() => navigate("/desk/escalations")}
+          onClick={onError}
           className="mt-2 font-bold text-brand-700 underline underline-offset-4"
         >
           Retour à la liste des escalades
@@ -156,34 +164,13 @@ export function EscalationThread({
     setActionError(null);
     try {
       await staffConversationsApi.release(conversationId);
-      await queryClient.invalidateQueries({ queryKey: detailKey });
-      void queryClient.invalidateQueries({ queryKey: ["escalations"] });
       setReleaseConfirmed(true);
-      setTimeout(() => {
-        setReleaseConfirmed(false);
-        navigate("/desk/escalations");
-        onReleased();
-      }, 1500);
+      void queryClient.invalidateQueries({ queryKey: ["escalations"] });
     } catch (err) {
       setActionError(describeError(err).message);
     } finally {
       setBusy(false);
     }
-  }
-
-  if (releaseConfirmed) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full text-ink-80">
-        <p className="font-bold">Conversation rendue à l'assistant.</p>
-        <button
-          type="button"
-          onClick={() => navigate("/desk/escalations")}
-          className="mt-4 font-bold text-brand-700 underline underline-offset-4"
-        >
-          Retour à la liste
-        </button>
-      </div>
-    );
   }
 
   const readOnly = conv.status === "archived" || conv.status === "closed";
@@ -196,7 +183,7 @@ export function EscalationThread({
           </h2>
           <p className="text-sm text-ink-60">
             {conv.customer_name ?? "Client inconnu"}
-            {conv.escalation_reason ? ` • ${conv.escalation_reason}` : ""}
+            {conv.escalation_reason ? ` • ${reasonLabel(conv.escalation_reason)}` : ""}
           </p>
         </div>
         <div className="flex gap-2">

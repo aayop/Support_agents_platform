@@ -1,4 +1,5 @@
 import type { ConversationDetail } from "../../api/conversations";
+import { priorityLabel, reasonLabel } from "../../lib/escalation";
 import { formatRelative } from "../../lib/format";
 
 function sentimentWord(value: number | null): string {
@@ -30,11 +31,11 @@ export function DossierPanel({ detail }: Props) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
           <div>
             <p className="text-xs text-ink-60 uppercase tracking-wider">Raison</p>
-            <p className="text-ink">{d.reason}</p>
+            <p className="text-ink">{reasonLabel(d.reason)}</p>
           </div>
           <div>
             <p className="text-xs text-ink-60 uppercase tracking-wider">Priorité suggérée</p>
-            <p className="text-ink font-medium">{d.priority_suggested}</p>
+            <p className="text-ink font-medium">{priorityLabel(d.priority_suggested)}</p>
           </div>
           <div>
             <p className="text-xs text-ink-60 uppercase tracking-wider">Client</p>
@@ -45,6 +46,13 @@ export function DossierPanel({ detail }: Props) {
             <p className="text-ink">{d.customer.language ?? "—"}</p>
           </div>
         </div>
+
+        {d.summary && (
+          <div>
+            <p className="text-xs text-ink-60 uppercase tracking-wider mb-1">Résumé</p>
+            <p className="text-sm text-ink whitespace-pre-wrap">{d.summary}</p>
+          </div>
+        )}
 
         <div>
           <p className="text-xs text-ink-60 uppercase tracking-wider mb-1">Analyse de l'assistant</p>

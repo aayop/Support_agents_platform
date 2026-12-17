@@ -151,10 +151,9 @@ describe("connexion", () => {
 
 describe("rôles et navigation", () => {
   it("refuse l'accès d'un client à l'espace agent", async () => {
-    loginAs("customer");
-    const user = userEvent.setup();
+    session.setTokens("stale", "refresh-0");
+    mockApi({ [REFRESH]: () => json(200, tokens(makeUser("customer"), "2")) });
     renderApp("/desk/tickets");
-    await signIn(user);
     expect(await screen.findByRole("heading", { name: "Accès refusé" })).toBeInTheDocument();
   });
 
@@ -175,10 +174,9 @@ describe("rôles et navigation", () => {
   });
 
   it("refuse l'espace administrateur à un agent", async () => {
-    loginAs("support_agent");
-    const user = userEvent.setup();
+    session.setTokens("stale", "refresh-0");
+    mockApi({ [REFRESH]: () => json(200, tokens(makeUser("support_agent"), "2")) });
     renderApp("/admin/knowledge");
-    await signIn(user, "agent@example.com");
     expect(await screen.findByRole("heading", { name: "Accès refusé" })).toBeInTheDocument();
   });
 
@@ -226,6 +224,24 @@ describe("session", () => {
     expect(await screen.findByRole("heading", { name: "Connexion" })).toBeInTheDocument();
     expect(JSON.parse((callsTo(mock, LOGOUT)[0][1] as RequestInit).body as string)).toEqual({ refresh_token: "refresh-1" });
     expect(session.hasRefreshToken()).toBe(false);
+  });
+
+  it("après une déconnexion, un autre rôle arrive sur son espace et non sur « accès refusé »", async () => {
+    let next: Role = "customer";
+    mockApi({
+      [LOGIN]: () => json(200, tokens(makeUser(next))),
+      [LOGOUT]: () => new Response(null, { status: 204 }),
+      "GET /api/v1/conversations": () => json(200, { items: [], total: 0, page: 1, page_size: 100 }),
+    });
+    const user = userEvent.setup();
+    renderApp("/login");
+    await signIn(user);
+    await user.click(await screen.findByRole("button", { name: "Se déconnecter" }));
+    await screen.findByRole("heading", { name: "Connexion" });
+    next = "admin";
+    await signIn(user, "admin@example.com");
+    expect(await screen.findByRole("heading", { name: "Demandes" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Accès refusé" })).not.toBeInTheDocument();
   });
 
   it("déconnecte localement même si l'API est injoignable", async () => {
